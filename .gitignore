@@ -1,0 +1,117 @@
+# =========================
+# OS / System files
+# =========================
+.DS_Store
+Thumbs.db
+
+# =========================
+# Editor / IDE
+# =========================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# =========================
+# Environment variables
+# =========================
+.env
+.env.*
+!.env.example
+
+# =========================
+# Secrets / Keys (CRITICAL)
+# =========================
+secrets/
+*.key
+*.pem
+*.crt
+
+# =========================
+# Python (FastAPI + uv)
+# =========================
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python build artifacts
+build/
+dist/
+*.egg-info/
+
+# =========================
+# Node / Monorepo (pnpm + turbo)
+# =========================
+node_modules/
+.pnpm-store/
+
+# Turbo cache
+.turbo/
+
+# TypeScript incremental builds
+*.tsbuildinfo
+
+# =========================
+# Frontend (Next.js)
+# =========================
+frontend/.next/
+frontend/out/
+frontend/.vercel/
+
+# =========================
+# Vite cache
+# =========================
+.vite/
+
+# =========================
+# Logs (global + microservices)
+# =========================
+*.log
+logs/
+**/logs/
+
+# =========================
+# Data / Volumes (microservices)
+# =========================
+apps/**/data/
+**/data/
+
+# =========================
+# Docker
+# =========================
+docker-compose.override.yml
+*.pid
+*.seed
+
+# =========================
+# Testing / coverage
+# =========================
+coverage/
+.coverage
+htmlcov/
+
+# =========================
+# Infra / DevOps
+# =========================
+infra/nginx/*.log
+
+# =========================
+# Package manager logs
+# =========================
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# =========================
+# Misc
+# =========================
+*.tmp
