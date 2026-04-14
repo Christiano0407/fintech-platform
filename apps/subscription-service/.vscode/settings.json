@@ -1,0 +1,29 @@
+{
+  "cSpell.words": [
+    "archivo",
+    "asyncio",
+    "asyncpg",
+    "copia",
+    "distroless",
+    "fakeredis",
+    "fintech",
+    "htmlcov",
+    "httpx",
+    "ignorar",
+    "imagen",
+    "Mismo",
+    "mypy",
+    "nonroot",
+    "passlib",
+    "patrón",
+    "pesada",
+    "pydantic",
+    "pyproject",
+    "PYTHONDONTWRITEBYTECODE",
+    "PYTHONPATH",
+    "PYTHONUNBUFFERED",
+    "sqlalchemy",
+    "uvicorn",
+    "venv"
+  ]
+}
