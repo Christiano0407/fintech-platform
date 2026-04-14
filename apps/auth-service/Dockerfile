@@ -3,12 +3,26 @@
 # Solo se reconstruye cuando pyproject.toml o uv.lock cambian
 # ═══════════════════════════════════════════════════════════════
 
+FROM python:3.12-slim AS deps
+
+WORKDIR /deps
+
+RUN pip install uv
+
+COPY pyproject.toml uv.lock ./
+
+RUN uv sync --no-install-project --no-dev --frozen
+
+# ═══════════════════════════════════════════════════════════════
+# STAGE 2: builder — copia código y compila bytecode
+# ═══════════════════════════════════════════════════════════════
+
 FROM deps AS builder
 
-# Copiar código fuente sobre el stage deps
+WORKDIR /build
+
 COPY app/ ./app/
 
-# Instalar el proyecto en modo editable (solo el proyecto, deps ya están)
 RUN uv sync --frozen --no-dev --compile-bytecode
 
 # ═══════════════════════════════════════════════════════════════
