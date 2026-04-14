@@ -21,6 +21,7 @@ FROM deps AS builder
 
 WORKDIR /build
 
+COPY pyproject.toml uv.lock ./
 COPY app/ ./app/
 
 RUN uv sync --frozen --no-dev --compile-bytecode
@@ -31,6 +32,8 @@ RUN uv sync --frozen --no-dev --compile-bytecode
 # NO va a producción nunca
 # ═══════════════════════════════════════════════════════════════
 FROM builder AS development
+
+WORKDIR /build
 
 # En dev instalamos también dependencias de desarrollo (pytest, httpx...)
 RUN uv sync --frozen --compile-bytecode
