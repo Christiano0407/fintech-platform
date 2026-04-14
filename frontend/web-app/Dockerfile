@@ -17,8 +17,11 @@ RUN corepack enable pnpm
 # Copiar solo manifests de dependencias (cache layer)
 COPY package.json pnpm-lock.yaml ./
 
-# --frozen-lockfile: usa pnpm-lock.yaml exactamente
-RUN pnpm install --frozen-lockfile
+# Approve scripts necesarios (sharp)
+RUN pnpm config set scripts-prepend-node-path true
+
+# Instalar incluyendo sharp prebuilds
+RUN pnpm install --frozen-lockfile --ignore-scripts=false
 
 # ───────────────────────────────────────────────────────────────
 # STAGE 2: builder — compila Next.js
