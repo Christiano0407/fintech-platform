@@ -1,0 +1,24 @@
+# - apps/auth-service/.dockerignore
+# = Sin este archivo, COPY . copia __pycache__, .venv, tests — imagen más pesada
+
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.venv/
+.env
+.env.*
+*.env
+.git/
+.gitignore
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+tests/
+*.md
+*.txt
+# NO ignorar: pyproject.toml, uv.lock, app/
