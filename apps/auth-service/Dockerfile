@@ -27,8 +27,7 @@ ENV PYTHONDONTWRITEBYTECODE=1
 EXPOSE 8001
 
 # fastapi dev habilita hot-reload automáticamente
-CMD ["uv", "run", "fastapi", "dev", "app/main.py",
-     "--host", "0.0.0.0", "--port", "8001"]
+CMD ["uv", "run", "fastapi", "dev", "app/main.py", "--host", "0.0.0.0", "--port", "8001"]
 
 # ═══════════════════════════════════════════════════════════════
 # STAGE 4: production — distroless, sin shell, mínimo superficie
