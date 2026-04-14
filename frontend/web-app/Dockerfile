@@ -11,17 +11,17 @@ FROM node:22-alpine AS deps
 
 WORKDIR /app
 
+# Dependencias para sharp
+RUN apk add --no-cache python3 make g++
+
 # Habilitar pnpm via corepack
 RUN corepack enable pnpm
 
 # Copiar solo manifests de dependencias (cache layer)
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml .npmrc ./
 
-# Approve scripts necesarios (sharp)
-RUN pnpm config set scripts-prepend-node-path true
-
-# Instalar incluyendo sharp prebuilds
-RUN pnpm install --frozen-lockfile --ignore-scripts=false
+# Instalar dependencias
+RUN pnpm install --frozen-lockfile
 
 # ───────────────────────────────────────────────────────────────
 # STAGE 2: builder — compila Next.js

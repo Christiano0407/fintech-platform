@@ -1,6 +1,6 @@
-# Frontend Web App
+# Frontend Web App - Next.js 15
 
-Next.js 15 + pnpm + Docker
+Stack: Next.js 15 (App Router) + TypeScript + pnpm + Turborepo + Docker
 
 ## Setup Local
 
@@ -80,3 +80,37 @@ services:
 | `pnpm build` | Build de producción |
 | `pnpm start` | Iniciar producción |
 | `pnpm lint` | Linting |
+
+## Troubleshooting
+
+```bash
+# Ver logs del contenedor
+docker logs -f <container_id>
+
+# Reconstruir sin cache
+docker build --no-cache -t fintech-web-app .
+
+# Entrar al contenedor
+docker run -it fintech-web-app:development /bin/sh
+
+# Ver imágenes
+docker images | grep fintech
+
+# Eliminar imagen
+docker rmi fintech-web-app:latest
+
+# Ver contenedores activos
+docker ps
+
+# Detener contenedor
+docker stop <container_id>
+```
+
+## Build Stages
+
+| Stage | Uso | Base Image |
+|-------|-----|------------|
+| `deps` | node_modules | node:22-alpine |
+| `builder` | Compilación | node:22-alpine |
+| `development` | Dev local | node:22-alpine |
+| `production` | Deploy | distroless/nodejs22-debian12 |
