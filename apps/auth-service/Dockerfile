@@ -16,6 +16,6 @@ WORKDIR /app
 COPY --from=builder /usr/local /usr/local
 COPY . .
 
-EXPOSE 5000
+EXPOSE 8000
 
 CMD ["main.py"]
