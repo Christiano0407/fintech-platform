@@ -8,8 +8,8 @@ RUN rm /etc/nginx/conf.d/default.conf
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY conf.d/ /etc/nginx/conf.d/
 
-# Verificar que la config es válida antes de arrancar
-RUN nginx -t
+# NOTE: nginx -t no funciona en build time (DNS de docker-compose no existe aún)
+# La validación se hace al arrancar: docker compose up --build
 
 EXPOSE 80 443
 
