@@ -54,8 +54,4 @@ USER nonroot
 EXPOSE 8001
 
 # Forma exec — sin shell intermedio — distroless no tiene bash
-CMD ["/app/.venv/bin/uvicorn", "app.main:app",
-     "--host", "0.0.0.0",
-     "--port", "8001",
-     "--workers", "2",
-     "--no-access-log"]
+CMD ["/app/.venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "2", "--no-access-log"]
