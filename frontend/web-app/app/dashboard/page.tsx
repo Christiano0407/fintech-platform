@@ -41,6 +41,9 @@ export default function DashboardPage() {
         );
 
         if (!response.ok) {
+          if (response.status === 429) {
+            throw new Error('LIMIT_EXCEEDED');
+          }
           throw new Error('Error al obtener datos del mercado');
         }
 
@@ -167,6 +170,20 @@ export default function DashboardPage() {
                 <p className="text-gray-400">Cargando datos del mercado...</p>
               </div>
             </div>
+          ) : error === 'LIMIT_EXCEEDED' ? (
+            <div className="h-[400px] flex items-center justify-center">
+              <div className="text-center">
+                <div className="text-6xl mb-4">📊</div>
+                <p className="text-yellow-400 text-xl mb-2">Servicio temporalmente no disponible</p>
+                <p className="text-gray-400 mb-4">Yahoo Finance está experimentando alta demanda</p>
+                <button
+                  onClick={() => fetch(`${API_URL}/api/market/chart/${stockSymbol}?interval=1d&range=30d`).then(r => r.ok ? window.location.reload() : null)}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-sm"
+                >
+                  Reintentar
+                </button>
+              </div>
+            </div>
           ) : error ? (
             <div className="h-[400px] flex items-center justify-center">
               <div className="text-center">
@@ -206,7 +223,7 @@ export default function DashboardPage() {
                       borderRadius: '8px',
                       color: '#fff'
                     }}
-                    formatter={(value: number) => [`$${value.toFixed(2)}`, 'Precio']}
+                    formatter={(value) => [`$${Number(value).toFixed(2)}`, 'Precio']}
                   />
                   <Area
                     type="monotone"

@@ -47,8 +47,12 @@ export default function SubscriptionPage() {
       try {
         const data = await fetchWithAuth(`/api/subscriptions/me?user_id=${user.id}`);
         setCurrentSubscription(data);
-      } catch (error) {
-        console.error("Error fetching subscription:", error);
+      } catch (error: any) {
+        if (error?.message?.includes("404")) {
+          setCurrentSubscription(null);
+        } else {
+          console.error("Error fetching subscription:", error);
+        }
       }
     };
 

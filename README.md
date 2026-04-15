@@ -422,6 +422,46 @@ Para probar pagos sin gastar dinero real:
 - CVC: 123
 - Código postal: Cualquier código válido
 
+### Crear Productos y Precios en Stripe
+
+Para que los pagos funcionen, necesitas crear productos y precios reales en tu cuenta de Stripe:
+
+1. **Acceder a Stripe Dashboard:**
+   - Ve a https://dashboard.stripe.com/test/products
+   - Asegúrate de estar en "Test Mode" (toggle en la esquina superior)
+
+2. **Crear 3 productos:**
+   - **Basic**: Plan básico ($9.99/mes)
+   - **Pro**: Plan profesional ($19.99/mes)
+   - **Enterprise**: Plan empresarial ($49.99/mes)
+
+3. **Por cada producto:**
+   - En la sección "Pricing", selecciona "Standard pricing"
+   - Define el precio (ej: $9.99 USD, Recurring, Monthly)
+   - Copia el "Price ID" (comienza con `price_...`)
+
+4. **Actualizar la base de datos:**
+
+   ```bash
+   # Conectar a PostgreSQL
+   docker exec -it fintech_postgres psql -U core -d core_db
+
+   # Actualizar los stripe_price_id de cada plan
+   UPDATE plans SET stripe_price_id = 'price_xxx' WHERE id = 1;
+   UPDATE plans SET stripe_price_id = 'price_yyy' WHERE id = 2;
+   UPDATE plans SET stripe_price_id = 'price_zzz' WHERE id = 3;
+   ```
+
+5. **Configurar Webhooks (opcional para desarrollo):**
+
+   Para recibir eventos de Stripe (confirmación de pago):
+   - Ve a https://dashboard.stripe.com/test/webhooks
+   - Click "Add endpoint"
+   - URL: `http://localhost:8080/api/subscriptions/webhook`
+   - Selecciona eventos: `checkout.session.completed`, `customer.subscription.deleted`
+   - Copia el "Signing secret" (comienza con `whsec_...`)
+   - Actualiza `STRIPE_WEBHOOK_SECRET` en `.env`
+
 ---
 
 ## API Endpoints

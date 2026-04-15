@@ -29,9 +29,7 @@ async def get_plan(plan_id: int, db: AsyncSession = Depends(get_db)):
     plan = result.scalar_one_or_none()
 
     if not plan:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Plan not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plan not found")
 
     return plan
 
@@ -67,26 +65,30 @@ async def create_checkout_session(
     plan = result.scalar_one_or_none()
 
     if not plan or not plan.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Plan not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plan not found")
 
-    if not plan.stripe_price_id:
+    if not plan.stripe_price_id or "placeholder" in plan.stripe_price_id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Plan not configured for payments",
+            detail="Plan not configured for payments. Please update Stripe price ID in database.",
         )
 
     success_url = f"{settings.FRONTEND_URL}/subscription/success?session_id={{CHECKOUT_SESSION_ID}}"
     cancel_url = f"{settings.FRONTEND_URL}/subscription/cancel"
 
-    checkout_data = stripe_service.create_checkout_session(
-        price_id=plan.stripe_price_id,
-        user_id=str(user_id),
-        user_email=user_email,
-        success_url=success_url,
-        cancel_url=cancel_url,
-    )
+    try:
+        checkout_data = stripe_service.create_checkout_session(
+            price_id=plan.stripe_price_id,
+            user_id=str(user_id),
+            user_email=user_email,
+            success_url=success_url,
+            cancel_url=cancel_url,
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Stripe error: {str(e)}",
+        )
 
     return CheckoutSessionResponse(**checkout_data)
 
@@ -100,9 +102,7 @@ async def cancel_subscription(
         stripe_subscription = stripe_service.cancel_subscription(subscription_id)
 
         result = await db.execute(
-            select(Subscription).where(
-                Subscription.stripe_subscription_id == subscription_id
-            )
+            select(Subscription).where(Subscription.stripe_subscription_id == subscription_id)
         )
         subscription = result.scalar_one_or_none()
 
@@ -148,12 +148,8 @@ async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)):
             status="active",
             stripe_subscription_id=session["subscription"],
             stripe_customer_id=session["customer"],
-            current_period_start=datetime.fromtimestamp(
-                subscription["current_period_start"]
-            ),
-            current_period_end=datetime.fromtimestamp(
-                subscription["current_period_end"]
-            ),
+            current_period_start=datetime.fromtimestamp(subscription["current_period_start"]),
+            current_period_end=datetime.fromtimestamp(subscription["current_period_end"]),
         )
 
         db.add(new_subscription)
