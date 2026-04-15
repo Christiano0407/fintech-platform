@@ -29,9 +29,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isMounted, setIsMounted] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
+    setIsMounted(true);
     const initializeAuth = async () => {
       try {
         const savedToken = localStorage.getItem("token");
@@ -157,19 +159,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const value = {
+    user,
+    token,
+    isAuthenticated: !!user && !!token && isMounted,
+    isLoading: isLoading || !isMounted,
+    login,
+    register,
+    logout,
+    refreshToken,
+  };
+
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        isAuthenticated: !!user && !!token,
-        isLoading,
-        login,
-        register,
-        logout,
-        refreshToken,
-      }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
