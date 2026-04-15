@@ -1,5 +1,5 @@
 [project]
-name = "auth-service"
+name = "subscription-service"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
@@ -13,6 +13,7 @@ dependencies = [
     "pydantic-settings>=2.7.0",
     "resend>=2.0.0",
     "httpx>=0.28.0",
+    "stripe>=7.0.0",
 ]
 
 [project.optional-dependencies]

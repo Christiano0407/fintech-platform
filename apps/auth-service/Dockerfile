@@ -41,10 +41,10 @@ RUN uv sync --frozen --compile-bytecode
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
 
-EXPOSE 8001
+EXPOSE 5000
 
 # fastapi dev habilita hot-reload automáticamente
-CMD ["uv", "run", "fastapi", "dev", "app/main.py", "--host", "0.0.0.0", "--port", "8001"]
+CMD ["uv", "run", "fastapi", "dev", "app/main.py", "--host", "0.0.0.0", "--port", "5000"]
 
 # ═══════════════════════════════════════════════════════════════
 # STAGE 4: production — distroless, sin shell, mínimo superficie
@@ -68,7 +68,12 @@ ENV PYTHONDONTWRITEBYTECODE=1
 # nonroot = uid 65532, ya existe en distroless — no crear usuarios
 USER nonroot
 
-EXPOSE 8001
+EXPOSE 5000
+
+# nonroot = uid 65532, ya existe en distroless — no crear usuarios
+USER nonroot
+
+EXPOSE 5000
 
 # Forma exec — sin shell intermedio — distroless no tiene bash
-CMD ["/app/.venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "2", "--no-access-log"]
+CMD ["/app/.venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "5000", "--workers", "2", "--no-access-log"]
