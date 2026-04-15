@@ -23,7 +23,7 @@ class Plan(Base):
     description = Column(String, nullable=True)
     price = Column(Numeric(10, 2), nullable=False)
     currency = Column(String(3), default="USD")
-    interval = Column(String(20), nullable=False)  # monthly, yearly
+    interval = Column(String(20), nullable=False)
     features = Column(JSON, nullable=True)
     is_active = Column(Boolean, default=True)
     stripe_price_id = Column(String(255), nullable=True)
@@ -36,9 +36,9 @@ class Subscription(Base):
     __tablename__ = "subscriptions"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    user_id = Column(UUID(as_uuid=True), nullable=False)
     plan_id = Column(Integer, ForeignKey("plans.id"), nullable=False)
-    status = Column(String(20), default="active")  # active, cancelled, expired, pending
+    status = Column(String(20), default="active")
     stripe_subscription_id = Column(String(255), nullable=True)
     stripe_customer_id = Column(String(255), nullable=True)
     current_period_start = Column(DateTime, nullable=True)
@@ -48,6 +48,3 @@ class Subscription(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     plan = relationship("Plan", back_populates="subscriptions")
-
-    def __repr__(self):
-        return f"<Subscription {self.id} - {self.status}>"

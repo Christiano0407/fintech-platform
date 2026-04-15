@@ -1,6 +1,8 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+console.log("API_URL:", API_URL);
 
 export async function fetchWithAuth(url: string, options: RequestInit = {}) {
+  console.log("fetchWithAuth called:", url);
   const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
 
   const headers: HeadersInit = {
@@ -12,17 +14,32 @@ export async function fetchWithAuth(url: string, options: RequestInit = {}) {
     (headers as Record<string, string>)["Authorization"] = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_URL}${url}`, {
-    ...options,
-    headers,
-  });
+  try {
+    const response = await fetch(`${API_URL}${url}`, {
+      ...options,
+      headers,
+    });
 
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ detail: "Request failed" }));
-    throw new Error(error.detail || "Request failed");
+    if (!response.ok) {
+      let errorDetail = "Request failed";
+      try {
+        const error = await response.json();
+        errorDetail = error.detail || `HTTP ${response.status}`;
+      } catch {
+        const text = await response.text().catch(() => "");
+        errorDetail = text ? `Error ${response.status}: ${text.substring(0, 100)}` : `HTTP ${response.status}`;
+      }
+      throw new Error(errorDetail);
+    }
+
+    return response.json();
+  } catch (error) {
+    if (error instanceof TypeError && error.message === "Failed to fetch") {
+      console.error("Network error - Failed to fetch. API_URL:", API_URL, "URL:", url);
+      throw new Error(`Network error: Cannot reach ${API_URL}. Check network connection.`);
+    }
+    throw error;
   }
-
-  return response.json();
 }
 
 export { API_URL };

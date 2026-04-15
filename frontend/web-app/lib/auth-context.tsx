@@ -28,6 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+  console.log("Auth API_URL:", API_URL);
 
   useEffect(() => {
     const savedToken = localStorage.getItem("token");
@@ -40,49 +41,65 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    const response = await fetch(`${API_URL}/api/auth/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
+    console.log("Login attempt:", email);
+    try {
+      const response = await fetch(`${API_URL}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.detail || "Login failed");
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail || "Login failed");
+      }
+
+      const data = await response.json();
+      setToken(data.access_token);
+      localStorage.setItem("token", data.access_token);
+
+      const userResponse = await fetch(`${API_URL}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${data.access_token}` },
+      });
+
+      if (userResponse.ok) {
+        const userData = await userResponse.json();
+        setUser(userData);
+        localStorage.setItem("user", JSON.stringify(userData));
+      }
+
+      router.push("/dashboard");
+    } catch (error) {
+      console.error("Login error:", error);
+      if (error instanceof TypeError && error.message === "Failed to fetch") {
+        throw new Error(`Network error: Cannot reach ${API_URL}. Check network.`);
+      }
+      throw error;
     }
-
-    const data = await response.json();
-    setToken(data.access_token);
-    localStorage.setItem("token", data.access_token);
-
-    // Fetch user data
-    const userResponse = await fetch(`${API_URL}/api/auth/me`, {
-      headers: { Authorization: `Bearer ${data.access_token}` },
-    });
-
-    if (userResponse.ok) {
-      const userData = await userResponse.json();
-      setUser(userData);
-      localStorage.setItem("user", JSON.stringify(userData));
-    }
-
-    router.push("/dashboard");
   };
 
   const register = async (email: string, password: string, firstName?: string, lastName?: string) => {
-    const response = await fetch(`${API_URL}/api/auth/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, first_name: firstName, last_name: lastName }),
-    });
+    console.log("Register attempt:", email);
+    try {
+      const response = await fetch(`${API_URL}/api/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, first_name: firstName, last_name: lastName }),
+      });
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.detail || "Registration failed");
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail || "Registration failed");
+      }
+
+      await login(email, password);
+    } catch (error) {
+      console.error("Register error:", error);
+      if (error instanceof TypeError && error.message === "Failed to fetch") {
+        throw new Error(`Network error: Cannot reach ${API_URL}. Check network.`);
+      }
+      throw error;
     }
-
-    // Auto login after registration
-    await login(email, password);
   };
 
   const logout = () => {

@@ -118,15 +118,20 @@ services:
   frontend:
     build:
       context: ./frontend/web-app
+      target: development
+      args:
+        - NEXT_PUBLIC_API_URL=http://localhost:8080
     container_name: frontend
     env_file:
       - path: frontend/web-app/.env
         required: true
     environment:
-      NEXT_PUBLIC_API_URL: http://api-gateway
-      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY}
+      - NEXT_PUBLIC_API_URL=http://localhost:8080
+      - NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY}
     ports:
       - "3000:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - backend
 

@@ -59,21 +59,31 @@ export default function SubscriptionPage() {
   }, [user]);
 
   const handleSubscribe = async (planId: number) => {
-    if (!user) return;
+    if (!user) {
+      alert("No hay usuario logueado");
+      return;
+    }
 
     setIsLoadingCheckout(planId);
+    console.log("User:", user);
+    console.log("User.id:", user.id);
+    console.log("User.email:", user.email);
+    
     try {
-      const data = await fetchWithAuth(
-        `/api/subscriptions/subscribe?plan_id=${planId}&user_id=${user.id}&user_email=${user.email}`,
-        { method: "POST" }
-      );
+      const url = `/api/subscriptions/subscribe?plan_id=${planId}&user_id=${user.id}&user_email=${encodeURIComponent(user.email)}`;
+      console.log("Full URL:", url);
+      console.log("Calling API...");
+      
+      const data = await fetchWithAuth(url, { method: "POST" });
+      console.log("Response:", data);
 
       if (data.checkout_url) {
         window.location.href = data.checkout_url;
       }
     } catch (error) {
-      console.error("Error creating checkout session:", error);
-      alert("Error al procesar la suscripción. Intenta de nuevo.");
+      const message = error instanceof Error ? error.message : "Error desconocido";
+      console.error("Error creating checkout session:", message);
+      alert(`Error: ${message}`);
     } finally {
       setIsLoadingCheckout(null);
     }
