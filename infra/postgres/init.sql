@@ -1,61 +1,20 @@
 --
--- PostgreSQL database dump
+-- Fintech Platform - PostgreSQL Database Schema
+-- Plano de Control - Auth, Subscriptions, Market Data
 --
 
-\restrict tewGAMfXCgxSYCzdurVcY1RHbejUdbh5jcdTeuYV5tQBrQUHCttbWgU1E1hF7Yo
+-- Create schemas
+CREATE SCHEMA IF NOT EXISTS auth;
+CREATE SCHEMA IF NOT EXISTS market_data;
+CREATE SCHEMA IF NOT EXISTS subscriptions;
 
--- Dumped from database version 15.17 (Debian 15.17-1.pgdg13+1)
--- Dumped by pg_dump version 15.17 (Debian 15.17-1.pgdg13+1)
+-- ════════════════════════════════════════════════════════════════
+-- AUTH SCHEMA - User Management
+-- ════════════════════════════════════════════════════════════════
 
-SET statement_timeout = 0;
-SET lock_timeout = 0;
-SET idle_in_transaction_session_timeout = 0;
-SET client_encoding = 'UTF8';
-SET standard_conforming_strings = on;
-SELECT pg_catalog.set_config('search_path', '', false);
-SET check_function_bodies = false;
-SET xmloption = content;
-SET client_min_messages = warning;
-SET row_security = off;
-
---
--- Name: auth; Type: SCHEMA; Schema: -; Owner: core
---
-
-CREATE SCHEMA auth;
-
-
-ALTER SCHEMA auth OWNER TO core;
-
---
--- Name: market_data; Type: SCHEMA; Schema: -; Owner: core
---
-
-CREATE SCHEMA market_data;
-
-
-ALTER SCHEMA market_data OWNER TO core;
-
---
--- Name: subscriptions; Type: SCHEMA; Schema: -; Owner: core
---
-
-CREATE SCHEMA subscriptions;
-
-
-ALTER SCHEMA subscriptions OWNER TO core;
-
-SET default_tablespace = '';
-
-SET default_table_access_method = heap;
-
---
--- Name: users; Type: TABLE; Schema: auth; Owner: core
---
-
-CREATE TABLE auth.users (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    email character varying(255) NOT NULL,
+CREATE TABLE IF NOT EXISTS auth.users (
+    id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+    email character varying(255) NOT NULL UNIQUE,
     password_hash character varying(255) NOT NULL,
     first_name character varying(100),
     last_name character varying(100),
@@ -65,248 +24,33 @@ CREATE TABLE auth.users (
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE INDEX IF NOT EXISTS idx_auth_users_email ON auth.users(email);
+CREATE INDEX IF NOT EXISTS idx_auth_users_created_at ON auth.users(created_at);
 
-ALTER TABLE auth.users OWNER TO core;
+-- ════════════════════════════════════════════════════════════════
+-- SUBSCRIPTIONS SCHEMA - Plan and Subscription Management
+-- ════════════════════════════════════════════════════════════════
 
---
--- Name: indicators; Type: TABLE; Schema: market_data; Owner: core
---
-
-CREATE TABLE market_data.indicators (
-    id bigint NOT NULL,
-    instrument_id integer NOT NULL,
-    indicator_type character varying(50),
-    period integer,
-    value numeric(15,4),
-    "timestamp" timestamp without time zone NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
-);
-
-
-ALTER TABLE market_data.indicators OWNER TO core;
-
---
--- Name: indicators_id_seq; Type: SEQUENCE; Schema: market_data; Owner: core
---
-
-CREATE SEQUENCE market_data.indicators_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER TABLE market_data.indicators_id_seq OWNER TO core;
-
---
--- Name: indicators_id_seq; Type: SEQUENCE OWNED BY; Schema: market_data; Owner: core
---
-
-ALTER SEQUENCE market_data.indicators_id_seq OWNED BY market_data.indicators.id;
-
-
---
--- Name: instruments; Type: TABLE; Schema: market_data; Owner: core
---
-
-CREATE TABLE market_data.instruments (
-    id integer NOT NULL,
-    symbol character varying(20) NOT NULL,
-    name character varying(255) NOT NULL,
-    asset_type character varying(50),
-    exchange character varying(100),
-    is_active boolean DEFAULT true,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
-);
-
-
-ALTER TABLE market_data.instruments OWNER TO core;
-
---
--- Name: instruments_id_seq; Type: SEQUENCE; Schema: market_data; Owner: core
---
-
-CREATE SEQUENCE market_data.instruments_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER TABLE market_data.instruments_id_seq OWNER TO core;
-
---
--- Name: instruments_id_seq; Type: SEQUENCE OWNED BY; Schema: market_data; Owner: core
---
-
-ALTER SEQUENCE market_data.instruments_id_seq OWNED BY market_data.instruments.id;
-
-
---
--- Name: quotes; Type: TABLE; Schema: market_data; Owner: core
---
-
-CREATE TABLE market_data.quotes (
-    id bigint NOT NULL,
-    instrument_id integer NOT NULL,
-    open_price numeric(15,4),
-    high_price numeric(15,4),
-    low_price numeric(15,4),
-    close_price numeric(15,4),
-    volume bigint,
-    "timestamp" timestamp without time zone NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
-);
-
-
-ALTER TABLE market_data.quotes OWNER TO core;
-
---
--- Name: quotes_id_seq; Type: SEQUENCE; Schema: market_data; Owner: core
---
-
-CREATE SEQUENCE market_data.quotes_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER TABLE market_data.quotes_id_seq OWNER TO core;
-
---
--- Name: quotes_id_seq; Type: SEQUENCE OWNED BY; Schema: market_data; Owner: core
---
-
-ALTER SEQUENCE market_data.quotes_id_seq OWNED BY market_data.quotes.id;
-
-
---
--- Name: subscriptions; Type: TABLE; Schema: public; Owner: core
---
-
-CREATE TABLE public.subscriptions (
-    id integer NOT NULL,
-    user_id integer,
-    plan character varying(50) NOT NULL,
-    status character varying(20) DEFAULT 'active'::character varying,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
-);
-
-
-ALTER TABLE public.subscriptions OWNER TO core;
-
---
--- Name: subscriptions_id_seq; Type: SEQUENCE; Schema: public; Owner: core
---
-
-CREATE SEQUENCE public.subscriptions_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER TABLE public.subscriptions_id_seq OWNER TO core;
-
---
--- Name: subscriptions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: core
---
-
-ALTER SEQUENCE public.subscriptions_id_seq OWNED BY public.subscriptions.id;
-
-
---
--- Name: users; Type: TABLE; Schema: public; Owner: core
---
-
-CREATE TABLE public.users (
-    id integer NOT NULL,
-    email text
-);
-
-
-ALTER TABLE public.users OWNER TO core;
-
---
--- Name: users_id_seq; Type: SEQUENCE; Schema: public; Owner: core
---
-
-CREATE SEQUENCE public.users_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER TABLE public.users_id_seq OWNER TO core;
-
---
--- Name: users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: core
---
-
-ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
-
-
---
--- Name: plans; Type: TABLE; Schema: subscriptions; Owner: core
---
-
-CREATE TABLE subscriptions.plans (
-    id integer NOT NULL,
+CREATE TABLE IF NOT EXISTS subscriptions.plans (
+    id SERIAL PRIMARY KEY,
     name character varying(100) NOT NULL,
     description text,
     price numeric(10,2) NOT NULL,
-    currency character varying(3) DEFAULT 'USD'::character varying,
-    "interval" character varying(20) NOT NULL,
+    currency character varying(3) DEFAULT 'USD',
+    interval character varying(20) NOT NULL,
     features jsonb,
+    stripe_price_id character varying(255),
     is_active boolean DEFAULT true,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
 );
 
-
-ALTER TABLE subscriptions.plans OWNER TO core;
-
---
--- Name: plans_id_seq; Type: SEQUENCE; Schema: subscriptions; Owner: core
---
-
-CREATE SEQUENCE subscriptions.plans_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER TABLE subscriptions.plans_id_seq OWNER TO core;
-
---
--- Name: plans_id_seq; Type: SEQUENCE OWNED BY; Schema: subscriptions; Owner: core
---
-
-ALTER SEQUENCE subscriptions.plans_id_seq OWNED BY subscriptions.plans.id;
-
-
---
--- Name: subscriptions; Type: TABLE; Schema: subscriptions; Owner: core
---
-
-CREATE TABLE subscriptions.subscriptions (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    user_id uuid NOT NULL,
-    plan_id integer NOT NULL,
-    status character varying(20) DEFAULT 'active'::character varying,
+CREATE TABLE IF NOT EXISTS subscriptions.subscriptions (
+    id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+    user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    plan_id integer NOT NULL REFERENCES subscriptions.plans(id),
+    status character varying(20) DEFAULT 'active',
     stripe_subscription_id character varying(255),
+    stripe_customer_id character varying(255),
     current_period_start timestamp without time zone,
     current_period_end timestamp without time zone,
     cancelled_at timestamp without time zone,
@@ -314,174 +58,106 @@ CREATE TABLE subscriptions.subscriptions (
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
 );
 
-
-ALTER TABLE subscriptions.subscriptions OWNER TO core;
-
---
--- Name: indicators id; Type: DEFAULT; Schema: market_data; Owner: core
---
-
-ALTER TABLE ONLY market_data.indicators ALTER COLUMN id SET DEFAULT nextval('market_data.indicators_id_seq'::regclass);
-
-
---
--- Name: instruments id; Type: DEFAULT; Schema: market_data; Owner: core
---
-
-ALTER TABLE ONLY market_data.instruments ALTER COLUMN id SET DEFAULT nextval('market_data.instruments_id_seq'::regclass);
-
-
---
--- Name: quotes id; Type: DEFAULT; Schema: market_data; Owner: core
---
-
-ALTER TABLE ONLY market_data.quotes ALTER COLUMN id SET DEFAULT nextval('market_data.quotes_id_seq'::regclass);
-
-
---
--- Name: subscriptions id; Type: DEFAULT; Schema: public; Owner: core
---
-
-ALTER TABLE ONLY public.subscriptions ALTER COLUMN id SET DEFAULT nextval('public.subscriptions_id_seq'::regclass);
-
-
---
--- Name: users id; Type: DEFAULT; Schema: public; Owner: core
---
-
-ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
-
-
---
--- Name: plans id; Type: DEFAULT; Schema: subscriptions; Owner: core
---
-
-ALTER TABLE ONLY subscriptions.plans ALTER COLUMN id SET DEFAULT nextval('subscriptions.plans_id_seq'::regclass);
-
-
---
--- Name: users users_email_key; Type: CONSTRAINT; Schema: auth; Owner: core
---
-
-ALTER TABLE ONLY auth.users
-    ADD CONSTRAINT users_email_key UNIQUE (email);
-
-
---
--- Name: users users_pkey; Type: CONSTRAINT; Schema: auth; Owner: core
---
-
-ALTER TABLE ONLY auth.users
-    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
-
-
---
--- Name: indicators indicators_pkey; Type: CONSTRAINT; Schema: market_data; Owner: core
---
-
-ALTER TABLE ONLY market_data.indicators
-    ADD CONSTRAINT indicators_pkey PRIMARY KEY (id);
-
-
---
--- Name: instruments instruments_pkey; Type: CONSTRAINT; Schema: market_data; Owner: core
---
-
-ALTER TABLE ONLY market_data.instruments
-    ADD CONSTRAINT instruments_pkey PRIMARY KEY (id);
-
-
---
--- Name: instruments instruments_symbol_key; Type: CONSTRAINT; Schema: market_data; Owner: core
---
-
-ALTER TABLE ONLY market_data.instruments
-    ADD CONSTRAINT instruments_symbol_key UNIQUE (symbol);
-
-
---
--- Name: quotes quotes_pkey; Type: CONSTRAINT; Schema: market_data; Owner: core
---
-
-ALTER TABLE ONLY market_data.quotes
-    ADD CONSTRAINT quotes_pkey PRIMARY KEY (id);
-
-
---
--- Name: subscriptions subscriptions_pkey; Type: CONSTRAINT; Schema: public; Owner: core
---
-
-ALTER TABLE ONLY public.subscriptions
-    ADD CONSTRAINT subscriptions_pkey PRIMARY KEY (id);
-
-
---
--- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: core
---
-
-ALTER TABLE ONLY public.users
-    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
-
-
---
--- Name: plans plans_pkey; Type: CONSTRAINT; Schema: subscriptions; Owner: core
---
-
-ALTER TABLE ONLY subscriptions.plans
-    ADD CONSTRAINT plans_pkey PRIMARY KEY (id);
-
-
---
--- Name: subscriptions subscriptions_pkey; Type: CONSTRAINT; Schema: subscriptions; Owner: core
---
-
-ALTER TABLE ONLY subscriptions.subscriptions
-    ADD CONSTRAINT subscriptions_pkey PRIMARY KEY (id);
-
-
---
--- Name: indicators indicators_instrument_id_fkey; Type: FK CONSTRAINT; Schema: market_data; Owner: core
---
-
-ALTER TABLE ONLY market_data.indicators
-    ADD CONSTRAINT indicators_instrument_id_fkey FOREIGN KEY (instrument_id) REFERENCES market_data.instruments(id);
-
-
---
--- Name: quotes quotes_instrument_id_fkey; Type: FK CONSTRAINT; Schema: market_data; Owner: core
---
-
-ALTER TABLE ONLY market_data.quotes
-    ADD CONSTRAINT quotes_instrument_id_fkey FOREIGN KEY (instrument_id) REFERENCES market_data.instruments(id);
-
-
---
--- Name: subscriptions subscriptions_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: core
---
-
-ALTER TABLE ONLY public.subscriptions
-    ADD CONSTRAINT subscriptions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id);
-
-
---
--- Name: subscriptions subscriptions_plan_id_fkey; Type: FK CONSTRAINT; Schema: subscriptions; Owner: core
---
-
-ALTER TABLE ONLY subscriptions.subscriptions
-    ADD CONSTRAINT subscriptions_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES subscriptions.plans(id);
-
-
---
--- Name: subscriptions subscriptions_user_id_fkey; Type: FK CONSTRAINT; Schema: subscriptions; Owner: core
---
-
-ALTER TABLE ONLY subscriptions.subscriptions
-    ADD CONSTRAINT subscriptions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id);
-
-
---
--- PostgreSQL database dump complete
---
-
-\unrestrict tewGAMfXCgxSYCzdurVcY1RHbejUdbh5jcdTeuYV5tQBrQUHCttbWgU1E1hF7Yo
-
+CREATE INDEX IF NOT EXISTS idx_subscriptions_user_id ON subscriptions.subscriptions(user_id);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_status ON subscriptions.subscriptions(status);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_stripe_id ON subscriptions.subscriptions(stripe_subscription_id);
+
+-- ════════════════════════════════════════════════════════════════
+-- MARKET DATA SCHEMA - Stock Market Data (Plano de Datos)
+-- ════════════════════════════════════════════════════════════════
+
+CREATE TABLE IF NOT EXISTS market_data.instruments (
+    id SERIAL PRIMARY KEY,
+    symbol character varying(20) NOT NULL UNIQUE,
+    name character varying(255) NOT NULL,
+    asset_type character varying(50),
+    exchange character varying(100),
+    is_active boolean DEFAULT true,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS market_data.quotes (
+    id BIGSERIAL PRIMARY KEY,
+    instrument_id integer NOT NULL REFERENCES market_data.instruments(id) ON DELETE CASCADE,
+    open_price numeric(15,4),
+    high_price numeric(15,4),
+    low_price numeric(15,4),
+    close_price numeric(15,4),
+    volume bigint,
+    timestamp timestamp without time zone NOT NULL,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS market_data.indicators (
+    id BIGSERIAL PRIMARY KEY,
+    instrument_id integer NOT NULL REFERENCES market_data.instruments(id) ON DELETE CASCADE,
+    indicator_type character varying(50),
+    period integer,
+    value numeric(15,4),
+    timestamp timestamp without time zone NOT NULL,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_quotes_instrument_id ON market_data.quotes(instrument_id);
+CREATE INDEX IF NOT EXISTS idx_quotes_timestamp ON market_data.quotes(timestamp);
+CREATE INDEX IF NOT EXISTS idx_indicators_instrument_id ON market_data.indicators(instrument_id);
+CREATE INDEX IF NOT EXISTS idx_indicators_timestamp ON market_data.indicators(timestamp);
+
+-- ════════════════════════════════════════════════════════════════
+-- SEED DATA - Default Subscription Plans
+-- ════════════════════════════════════════════════════════════════
+
+INSERT INTO subscriptions.plans (name, description, price, currency, interval, features, stripe_price_id, is_active)
+VALUES
+    ('Basic', 'Perfect for getting started with trading', 9.99, 'USD', 'month',
+     '["Access to basic signals", "Daily market updates", "Email support"]',
+     'price_basic_placeholder', true),
+    ('Pro', 'For serious traders who want more', 29.99, 'USD', 'month',
+     '["Advanced signals", "Real-time alerts", "Priority support", "Technical analysis"]',
+     'price_pro_placeholder', true),
+    ('Enterprise', 'Complete solution for institutions', 99.99, 'USD', 'month',
+     '["Everything in Pro", "API access", "Dedicated account manager", "Custom integrations"]',
+     'price_enterprise_placeholder', true)
+ON CONFLICT DO NOTHING;
+
+-- ════════════════════════════════════════════════════════════════
+-- SEED DATA - Sample Instruments
+-- ════════════════════════════════════════════════════════════════
+
+INSERT INTO market_data.instruments (symbol, name, asset_type, exchange, is_active)
+VALUES
+    ('SPY', 'SPDR S&P 500 ETF Trust', 'ETF', 'NYSE', true),
+    ('AAPL', 'Apple Inc.', 'Stock', 'NASDAQ', true),
+    ('GOOGL', 'Alphabet Inc.', 'Stock', 'NASDAQ', true),
+    ('MSFT', 'Microsoft Corporation', 'Stock', 'NASDAQ', true),
+    ('AMZN', 'Amazon.com Inc.', 'Stock', 'NASDAQ', true),
+    ('TSLA', 'Tesla Inc.', 'Stock', 'NASDAQ', true),
+    ('META', 'Meta Platforms Inc.', 'Stock', 'NASDAQ', true),
+    ('NVDA', 'NVIDIA Corporation', 'Stock', 'NASDAQ', true)
+ON CONFLICT (symbol) DO NOTHING;
+
+-- ════════════════════════════════════════════════════════════════
+-- FUNCTIONS - Utility Functions
+-- ════════════════════════════════════════════════════════════════
+
+-- Function to update updated_at timestamp
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = CURRENT_TIMESTAMP;
+    RETURN NEW;
+END;
+$$ language 'plpgsql';
+
+-- Triggers for updated_at
+DROP TRIGGER IF EXISTS update_auth_users_updated_at ON auth.users;
+CREATE TRIGGER update_auth_users_updated_at
+    BEFORE UPDATE ON auth.users
+    FOR EACH ROW
+    EXECUTE FUNCTION update_updated_at_column();
+
+DROP TRIGGER IF EXISTS update_subscriptions_subscriptions_updated_at ON subscriptions.subscriptions;
+CREATE TRIGGER update_subscriptions_subscriptions_updated_at
+    BEFORE UPDATE ON subscriptions.subscriptions
+    FOR EACH ROW
+    EXECUTE FUNCTION update_updated_at_column();

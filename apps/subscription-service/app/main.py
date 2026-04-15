@@ -1,37 +1,23 @@
-from fastapi import FastAPI
+from datetime import datetime
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
-from .routers import subscriptions_router
-from .core import init_db
-from .core.config import settings
-from .models import Plan
-from sqlalchemy import select
+from contextlib import asynccontextmanager
 from sqlalchemy.ext.asyncio import AsyncSession
-
-app = FastAPI(
-    title="Subscription Service",
-    description="Subscription and payment service for Fintech Platform with Stripe",
-    version=settings.VERSION,
-    docs_url="/docs",
-    redoc_url="/redoc",
-    openapi_url="/openapi.json",
+from sqlalchemy import select
+from typing import List
+from .schemas import (
+    PlanResponse,
+    SubscriptionResponse,
+    CheckoutSessionResponse,
 )
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-app.include_router(subscriptions_router, prefix=settings.API_V1_STR)
+from .models import Plan, Subscription
+from .services import stripe_service
+from .core import get_db, init_db, AsyncSessionLocal, settings
 
 
-@app.on_event("startup")
-async def startup_event():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     await init_db()
-
-    from .core import AsyncSessionLocal
 
     async with AsyncSessionLocal() as session:
         result = await session.execute(select(Plan).where(Plan.is_active == True))
@@ -87,6 +73,47 @@ async def startup_event():
             session.add_all(plans)
             await session.commit()
             print("Seeded default plans")
+
+    yield
+
+
+app = FastAPI(
+    title="Subscription Service",
+    description="Subscription and payment service for Fintech Platform with Stripe",
+    version=settings.VERSION,
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "X-Requested-With",
+        "Stripe-Signature",
+    ],
+    max_age=86400,
+)
+
+
+from .routers import subscriptions_router
+
+app.include_router(subscriptions_router, prefix=settings.API_V1_STR)
+
+
+@app.get("/health")
+async def health_check():
+    return {
+        "status": "healthy",
+        "service": "subscription-service",
+        "version": settings.VERSION,
+    }
 
 
 @app.get("/")

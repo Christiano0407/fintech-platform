@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 
 interface User {
@@ -13,13 +13,17 @@ interface User {
 interface AuthContextType {
   user: User | null;
   token: string | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, firstName?: string, lastName?: string) => Promise<void>;
   logout: () => void;
-  isLoading: boolean;
+  refreshToken: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -27,91 +31,145 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
-  console.log("Auth API_URL:", API_URL);
-
   useEffect(() => {
-    const savedToken = localStorage.getItem("token");
-    const savedUser = localStorage.getItem("user");
-    if (savedToken && savedUser) {
-      setToken(savedToken);
-      setUser(JSON.parse(savedUser));
-    }
-    setIsLoading(false);
+    const initializeAuth = async () => {
+      try {
+        const savedToken = localStorage.getItem("token");
+        const savedUser = localStorage.getItem("user");
+        const savedRefreshToken = localStorage.getItem("refresh_token");
+
+        if (savedToken && savedUser) {
+          setToken(savedToken);
+          setUser(JSON.parse(savedUser));
+
+          const isTokenValid = await validateToken(savedToken);
+          if (!isTokenValid && savedRefreshToken) {
+            try {
+              await refreshAccessToken(savedRefreshToken);
+            } catch {
+              logout();
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Auth initialization error:", error);
+        logout();
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    initializeAuth();
   }, []);
 
-  const login = async (email: string, password: string) => {
-    console.log("Login attempt:", email);
+  const validateToken = async (accessToken: string): Promise<boolean> => {
     try {
-      const response = await fetch(`${API_URL}/api/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+      const response = await fetch(`${API_URL}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
       });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.detail || "Login failed");
-      }
-
-      const data = await response.json();
-      setToken(data.access_token);
-      localStorage.setItem("token", data.access_token);
-
-      const userResponse = await fetch(`${API_URL}/api/auth/me`, {
-        headers: { Authorization: `Bearer ${data.access_token}` },
-      });
-
-      if (userResponse.ok) {
-        const userData = await userResponse.json();
-        setUser(userData);
-        localStorage.setItem("user", JSON.stringify(userData));
-      }
-
-      router.push("/dashboard");
-    } catch (error) {
-      console.error("Login error:", error);
-      if (error instanceof TypeError && error.message === "Failed to fetch") {
-        throw new Error(`Network error: Cannot reach ${API_URL}. Check network.`);
-      }
-      throw error;
+      return response.ok;
+    } catch {
+      return false;
     }
   };
 
-  const register = async (email: string, password: string, firstName?: string, lastName?: string) => {
-    console.log("Register attempt:", email);
-    try {
-      const response = await fetch(`${API_URL}/api/auth/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, first_name: firstName, last_name: lastName }),
-      });
+  const refreshAccessToken = async (refreshTokenValue: string): Promise<void> => {
+    const response = await fetch(`${API_URL}/api/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshTokenValue }),
+    });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.detail || "Registration failed");
-      }
-
-      await login(email, password);
-    } catch (error) {
-      console.error("Register error:", error);
-      if (error instanceof TypeError && error.message === "Failed to fetch") {
-        throw new Error(`Network error: Cannot reach ${API_URL}. Check network.`);
-      }
-      throw error;
+    if (!response.ok) {
+      throw new Error("Token refresh failed");
     }
+
+    const data = await response.json();
+    setToken(data.access_token);
+    localStorage.setItem("token", data.access_token);
+    localStorage.setItem("refresh_token", data.refresh_token);
   };
 
-  const logout = () => {
+  const login = useCallback(async (email: string, password: string) => {
+    const response = await fetch(`${API_URL}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: "Login failed" }));
+      throw new Error(error.detail || "Login failed");
+    }
+
+    const data = await response.json();
+
+    localStorage.setItem("token", data.access_token);
+    localStorage.setItem("refresh_token", data.refresh_token);
+    setToken(data.access_token);
+
+    const userResponse = await fetch(`${API_URL}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${data.access_token}` },
+    });
+
+    if (userResponse.ok) {
+      const userData = await userResponse.json();
+      setUser(userData);
+      localStorage.setItem("user", JSON.stringify(userData));
+    }
+
+    router.push("/dashboard");
+  }, [router]);
+
+  const register = useCallback(async (email: string, password: string, firstName?: string, lastName?: string) => {
+    const response = await fetch(`${API_URL}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email,
+        password,
+        first_name: firstName || undefined,
+        last_name: lastName || undefined,
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: "Registration failed" }));
+      throw new Error(error.detail || "Registration failed");
+    }
+
+    await login(email, password);
+  }, [login]);
+
+  const logout = useCallback(() => {
     setUser(null);
     setToken(null);
     localStorage.removeItem("token");
+    localStorage.removeItem("refresh_token");
     localStorage.removeItem("user");
     router.push("/");
-  };
+  }, [router]);
+
+  const refreshToken = useCallback(async () => {
+    const refreshTokenValue = localStorage.getItem("refresh_token");
+    if (refreshTokenValue) {
+      await refreshAccessToken(refreshTokenValue);
+    }
+  }, []);
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, logout, isLoading }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        isAuthenticated: !!user && !!token,
+        isLoading,
+        login,
+        register,
+        logout,
+        refreshToken,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

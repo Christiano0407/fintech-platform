@@ -1,7 +1,9 @@
+from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from typing import List
+from uuid import UUID
 from ..schemas import (
     PlanResponse,
     SubscriptionResponse,
@@ -36,7 +38,7 @@ async def get_plan(plan_id: int, db: AsyncSession = Depends(get_db)):
 
 @router.get("/me", response_model=SubscriptionResponse)
 async def get_my_subscription(
-    user_id: str,
+    user_id: UUID,
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(
@@ -57,7 +59,7 @@ async def get_my_subscription(
 @router.post("/subscribe", response_model=CheckoutSessionResponse)
 async def create_checkout_session(
     plan_id: int,
-    user_id: str,
+    user_id: UUID,
     user_email: str,
     db: AsyncSession = Depends(get_db),
 ):
@@ -80,7 +82,7 @@ async def create_checkout_session(
 
     checkout_data = stripe_service.create_checkout_session(
         price_id=plan.stripe_price_id,
-        user_id=user_id,
+        user_id=str(user_id),
         user_email=user_email,
         success_url=success_url,
         cancel_url=cancel_url,
@@ -141,7 +143,7 @@ async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)):
         subscription = stripe_service.get_subscription(session["subscription"])
 
         new_subscription = Subscription(
-            user_id=user_id,
+            user_id=UUID(user_id),
             plan_id=1,
             status="active",
             stripe_subscription_id=session["subscription"],
@@ -172,11 +174,3 @@ async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)):
             await db.commit()
 
     return {"status": "success"}
-
-
-@router.get("/health")
-async def health_check():
-    return {"status": "healthy", "service": "subscription-service"}
-
-
-from datetime import datetime

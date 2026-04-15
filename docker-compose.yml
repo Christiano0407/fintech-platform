@@ -1,10 +1,7 @@
 services:
-  # ════════════════════════════════════════════════════════════════
-  # PLANO DE DATOS — Infraestructura
-  # ════════════════════════════════════════════════════════════════
   postgres:
     image: postgres:15
-    container_name: postgres
+    container_name: fintech_postgres
     env_file:
       - path: .env
         required: true
@@ -18,16 +15,17 @@ services:
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
       - postgres_data:/var/lib/postgresql/data
     networks:
-      - backend
+      - fintech_network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 10s
 
   minio:
-    image: minio/minio
-    container_name: minio
+    image: minio/minio:latest
+    container_name: fintech_minio
     command: server /data --console-address ":9001"
     env_file:
       - path: .env
@@ -41,7 +39,7 @@ services:
     volumes:
       - minio_data:/data
     networks:
-      - backend
+      - fintech_network
     healthcheck:
       test: ["CMD", "mc", "ready", "local"]
       interval: 10s
@@ -49,30 +47,28 @@ services:
       retries: 3
 
   minio-init:
-    image: minio/mc
-    container_name: minio-init
+    image: minio/mc:latest
+    container_name: fintech_minio_init
     depends_on:
       minio:
         condition: service_healthy
     entrypoint: >
       /bin/sh -c "
-      sleep 3;
-      mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD};
-      mc mb -p local/$${MINIO_BUCKET};
+      sleep 5 &&
+      mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD} &&
+      mc mb -p local/$${MINIO_BUCKET} --ignore-existing &&
       exit 0;
       "
     networks:
-      - backend
+      - fintech_network
 
-  # ════════════════════════════════════════════════════════════════
-  # PLANO DE CONTROL — Microservicios
-  # ════════════════════════════════════════════════════════════════
-  auth-service:
+  auth_service:
     build:
       context: ./apps/auth-service
-    container_name: auth-service
+      dockerfile: Dockerfile
+    container_name: fintech_auth_service
     env_file:
-      - path: apps/auth-service/.env
+      - path: .env
         required: true
     depends_on:
       postgres:
@@ -80,22 +76,22 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL}
       SECRET_KEY: ${AUTH_SECRET_KEY}
-    ports:
-      - "5001:5000"
     networks:
-      - backend
+      - fintech_network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
-      interval: 10s
-      timeout: 5s
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 15s
+      timeout: 10s
       retries: 3
+      start_period: 20s
 
-  subscription-service:
+  subscription_service:
     build:
       context: ./apps/subscription-service
-    container_name: subscription-service
+      dockerfile: Dockerfile
+    container_name: fintech_subscription_service
     env_file:
-      - path: apps/subscription-service/.env
+      - path: .env
         required: true
     depends_on:
       postgres:
@@ -105,62 +101,67 @@ services:
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
       FRONTEND_URL: ${FRONTEND_URL}
-    ports:
-      - "5002:5000"
     networks:
-      - backend
+      - fintech_network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
-      interval: 10s
-      timeout: 5s
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 15s
+      timeout: 10s
       retries: 3
+      start_period: 20s
 
   frontend:
     build:
       context: ./frontend/web-app
       target: development
-      args:
-        - NEXT_PUBLIC_API_URL=http://host.docker.internal:8080
-    container_name: frontend
+    container_name: fintech_frontend
     env_file:
       - path: frontend/web-app/.env
         required: true
     environment:
-      - NEXT_PUBLIC_API_URL=http://host.docker.internal:8080
+      - NEXT_PUBLIC_API_URL=http://localhost:8080
       - NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY}
+      - NEXT_TELEMETRY_DISABLED=1
     ports:
       - "3000:3000"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
-      - backend
+      - fintech_network
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
-  # ════════════════════════════════════════════════════════════════
-  # API GATEWAY — Routing centralizado
-  # ════════════════════════════════════════════════════════════════
-  api-gateway:
+  nginx:
     build:
       context: ./infra/nginx
-    container_name: api-gateway
+      dockerfile: Dockerfile
+    container_name: fintech_nginx
     ports:
       - "8080:80"
     depends_on:
-      - auth-service
-      - subscription-service
-      - frontend
+      auth_service:
+        condition: service_healthy
+      subscription_service:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
     networks:
-      - backend
+      - fintech_network
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost/nginx-health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
-# ════════════════════════════════════════════════════════════════
-# REDES
-# ════════════════════════════════════════════════════════════════
 networks:
-  backend:
+  fintech_network:
     driver: bridge
 
-# ════════════════════════════════════════════════════════════════
-# VOLUMES — Persistencia
-# ════════════════════════════════════════════════════════════════
 volumes:
   postgres_data:
   minio_data:
