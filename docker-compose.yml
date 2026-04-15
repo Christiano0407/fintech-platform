@@ -123,10 +123,8 @@ services:
       - path: frontend/web-app/.env
         required: true
     environment:
-      NEXT_PUBLIC_API_URL: http://host.docker.internal:8080
+      NEXT_PUBLIC_API_URL: http://api-gateway
       NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     ports:
       - "3000:3000"
     networks:
