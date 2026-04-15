@@ -22,14 +22,15 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.ALLOWED_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Requested-With", "X-API-Key"],
-    max_age=86400,
-)
+# CORS deshabilitado - nginx maneja CORS en el API Gateway
+# app.add_middleware(
+#     CORSMiddleware,
+#     allow_origins=settings.ALLOWED_ORIGINS,
+#     allow_credentials=True,
+#     allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+#     allow_headers=["Authorization", "Content-Type", "X-Requested-With", "X-API-Key"],
+#     max_age=86400,
+# )
 
 app.include_router(auth_router, prefix=settings.API_V1_STR)
 
