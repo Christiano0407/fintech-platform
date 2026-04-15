@@ -21,7 +21,7 @@ RUN corepack enable pnpm
 COPY package.json pnpm-lock.yaml .npmrc ./
 
 # Instalar dependencias
-RUN pnpm install --frozen-lockfile
+RUN pnpm install
 
 # ───────────────────────────────────────────────────────────────
 # STAGE 2: builder — compila Next.js

@@ -1,30 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter } from "next/navigation";
-import dynamic from "next/dynamic";
-
-const LightweightCharts = dynamic(() => import("lightweight-charts"), { ssr: false });
-
-interface StockData {
-  time: string;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  volume: number;
-}
+import Link from "next/link";
 
 export default function DashboardPage() {
   const { user, isLoading, logout } = useAuth();
   const router = useRouter();
-  const chartContainerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<any>(null);
-  const candleSeriesRef = useRef<any>(null);
-  const volumeSeriesRef = useRef<any>(null);
+  const [stockData, setStockData] = useState<any[]>([]);
   const [stockSymbol, setStockSymbol] = useState("SPY");
-  const [stockData, setStockData] = useState<StockData[]>([]);
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -33,120 +18,28 @@ export default function DashboardPage() {
   }, [user, isLoading, router]);
 
   useEffect(() => {
-    if (!chartContainerRef.current) return;
-
-    const chart = LightweightCharts.createChart(chartContainerRef.current, {
-      layout: {
-        background: { type: "solid", color: "#1a1a2e" },
-        textColor: "#c9d1d9",
-      },
-      grid: {
-        vertLines: { color: "#2d2d44" },
-        horzLines: { color: "#2d2d44" },
-      },
-      crosshair: {
-        mode: LightweightCharts.CrosshairMode.Normal,
-      },
-      rightPriceScale: {
-        borderColor: "#2d2d44",
-      },
-      timeScale: {
-        borderColor: "#2d2d44",
-      },
-    });
-
-    chartRef.current = chart;
-
-    const candleSeries = chart.addCandlestickSeries({
-      upColor: "#26a69a",
-      downColor: "#ef5350",
-      borderVisible: false,
-      wickUpColor: "#26a69a",
-      wickDownColor: "#ef5350",
-    });
-
-    candleSeriesRef.current = candleSeries;
-
-    const volumeSeries = chart.addHistogramSeries({
-      color: "#26a69a",
-      priceFormat: {
-        type: "volume",
-      },
-      priceScaleId: "",
-    });
-
-    volumeSeriesRef.current = volumeSeries;
-
-    volumeSeries.priceScale().applyOptions({
-      scaleMargins: {
-        top: 0.8,
-        bottom: 0,
-      },
-    });
-
-    const handleResize = () => {
-      if (chartContainerRef.current) {
-        chart.applyOptions({
-          width: chartContainerRef.current.clientWidth,
-          height: chartContainerRef.current.clientHeight,
-        });
-      }
-    };
-
-    window.addEventListener("resize", handleResize);
-    handleResize();
-
-    return () => {
-      window.removeEventListener("resize", handleResize);
-      chart.remove();
-    };
-  }, []);
-
-  useEffect(() => {
-    const fetchStockData = async () => {
+    const fetchData = async () => {
       try {
         const response = await fetch(
-          `https://query1.finance.yahoo.com/v8/finance/chart/${stockSymbol}?interval=1d&range=1y`
+          `https://query1.finance.yahoo.com/v8/finance/chart/${stockSymbol}?interval=1d&range=5d`
         );
         const data = await response.json();
         const result = data.chart?.result?.[0];
-
-        if (result) {
-          const timestamps = result.timestamp || [];
-          const quote = result.indicators?.quote?.[0] || {};
-
-          const chartData: StockData[] = timestamps.map((time: number, i: number) => ({
-            time: new Date(time * 1000).toISOString().split("T")[0],
-            open: quote.open?.[i] || 0,
-            high: quote.high?.[i] || 0,
-            low: quote.low?.[i] || 0,
-            close: quote.close?.[i] || 0,
-            volume: result.indicators?.quote?.[0]?.volume?.[i] || 0,
+        
+        if (result && result.timestamp) {
+          const quotes = result.indicators?.quote?.[0];
+          const formatted = result.timestamp.map((t: number, i: number) => ({
+            date: new Date(t * 1000).toLocaleDateString(),
+            close: quotes?.close?.[i]?.toFixed(2) || "0",
+            change: ((quotes?.close?.[i] - quotes?.open?.[i]) / quotes?.open?.[i] * 100).toFixed(2) || "0"
           }));
-
-          setStockData(chartData);
-
-          if (candleSeriesRef.current && volumeSeriesRef.current) {
-            candleSeriesRef.current.setData(chartData);
-
-            const volumeData = chartData.map((d) => ({
-              time: d.time,
-              value: d.volume,
-              color: d.close >= d.open ? "#26a69a50" : "#ef535050",
-            }));
-            volumeSeriesRef.current.setData(volumeData);
-
-            chartRef.current?.timeScale().fitContent();
-          }
+          setStockData(formatted.slice(-5));
         }
       } catch (error) {
-        console.error("Error fetching stock data:", error);
+        console.error("Error fetching data:", error);
       }
     };
-
-    if (stockSymbol) {
-      fetchStockData();
-    }
+    fetchData();
   }, [stockSymbol]);
 
   if (isLoading || !user) {
@@ -171,9 +64,7 @@ export default function DashboardPage() {
               <span className="text-sm text-gray-400">Dashboard</span>
             </div>
             <div className="flex items-center space-x-4">
-              <span className="text-sm text-gray-300">
-                {user.email}
-              </span>
+              <span className="text-sm text-gray-300">{user.email}</span>
               <button
                 onClick={logout}
                 className="px-4 py-2 text-sm font-medium bg-red-600 hover:bg-red-700 rounded-lg"
@@ -197,18 +88,50 @@ export default function DashboardPage() {
               className="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-2 focus:ring-blue-500"
             >
               {symbols.map((sym) => (
-                <option key={sym} value={sym}>
-                  {sym}
-                </option>
+                <option key={sym} value={sym}>{sym}</option>
               ))}
             </select>
           </div>
         </div>
 
-        {/* Chart */}
-        <div className="bg-gray-800 rounded-xl p-4 mb-8">
+        {/* Chart Placeholder */}
+        <div className="bg-gray-800 rounded-xl p-8 mb-8">
           <h2 className="text-xl font-semibold mb-4">{stockSymbol} - S&P 500 ETF</h2>
-          <div ref={chartContainerRef} className="h-[500px] w-full" />
+          <div className="h-[400px] flex items-center justify-center bg-gray-700 rounded-lg">
+            <div className="text-center">
+              <p className="text-gray-400 mb-2">📈 Chart Area</p>
+              <p className="text-sm text-gray-500">TradingView chart coming soon</p>
+            </div>
+          </div>
+          
+          {/* Stock Data Table */}
+          {stockData.length > 0 && (
+            <div className="mt-6">
+              <h3 className="text-lg font-medium mb-4">Recent Prices</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-gray-400 border-b border-gray-700">
+                      <th className="text-left py-2 px-4">Date</th>
+                      <th className="text-right py-2 px-4">Close</th>
+                      <th className="text-right py-2 px-4">Change %</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {stockData.map((item, i) => (
+                      <tr key={i} className="border-b border-gray-700/50">
+                        <td className="py-2 px-4">{item.date}</td>
+                        <td className="text-right py-2 px-4">${item.close}</td>
+                        <td className={`text-right py-2 px-4 ${parseFloat(item.change) >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                          {item.change}%
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Subscription CTA */}
