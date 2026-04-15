@@ -104,8 +104,10 @@ app = FastAPI(
 
 
 from .routers import subscriptions_router
+from .routers import market_router
 
 app.include_router(subscriptions_router, prefix=settings.API_V1_STR)
+app.include_router(market_router)
 
 
 @app.get("/health")
