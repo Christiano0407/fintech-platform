@@ -13,11 +13,14 @@ Plataforma de trading profesional para inversión en S&P 500 con autenticación 
 5. [Instalación Rápida](#instalación-rápida)
 6. [Comandos](#comandos)
 7. [Configuración](#configuración)
-8. [API Endpoints](#api-endpoints)
-9. [Desarrollo Local](#desarrollo-local)
-10. [Testing](#testing)
-11. [CI/CD Pipeline](#cicd-pipeline)
-12. [Documentación](#documentación)
+8. [Proceso Completo de Stripe](#proceso-completo-de-stripe)
+9. [Flujo de la Aplicación](#flujo-de-la-aplicación)
+10. [API Endpoints](#api-endpoints)
+11. [Desarrollo Local](#desarrollo-local)
+12. [Testing](#testing)
+13. [CI/CD Pipeline](#cicd-pipeline)
+14. [Troubleshooting](#troubleshooting)
+15. [Documentación](#documentación)
 
 ---
 
@@ -104,6 +107,8 @@ fintech-platform/
 │       │   ├── 📁 core/              # Configuración, DB
 │       │   ├── 📁 models/            # Modelos SQLAlchemy
 │       │   ├── 📁 routers/           # Endpoints API
+│       │   │   ├── subscriptions.py   # Planes, checkout, suscripciones
+│       │   │   └── market.py          # Proxy Yahoo Finance
 │       │   ├── 📁 schemas/           # Pydantic schemas
 │       │   └── 📁 services/           # Lógica de Stripe
 │       ├── 📁 tests/                 # Tests unitarios
@@ -114,9 +119,14 @@ fintech-platform/
 ├── 📁 frontend/                     # Aplicación Frontend
 │   └── 📁 web-app/                  # Next.js 15 (App Router)
 │       ├── 📁 app/                   # Páginas y layouts
-│       │   ├── 📁 auth/              # Login, Register
-│       │   ├── 📁 dashboard/         # Dashboard principal
-│       │   └── 📁 subscription/      # Página de planes
+│       │   ├── 📁 auth/
+│       │   │   ├── login/
+│       │   │   └── register/
+│       │   ├── 📁 dashboard/         # Dashboard principal + gráficos
+│       │   └── 📁 subscription/
+│       │       ├── page.tsx          # Página de planes
+│       │       ├── success/         # Página de éxito
+│       │       └── cancel/          # Página de cancelación
 │       ├── 📁 lib/                   # Utilidades, contextos
 │       ├── 📁 public/                # Assets estáticos
 │       ├── Dockerfile
@@ -124,35 +134,36 @@ fintech-platform/
 │       └── .env.example
 │
 ├── 📁 infra/                        # Infraestructura
-│   ├── 📁 nginx/                    # API Gateway
+│   ├── 📁 nginx/
 │   │   ├── conf.d/
 │   │   │   └── api-gateway.conf     # Routing, CORS, Rate Limiting
-│   │   ├── nginx.conf               # Configuración principal
+│   │   ├── nginx.conf
 │   │   └── Dockerfile
 │   │
-│   ├── 📁 postgres/                 # Scripts de Base de Datos
+│   ├── 📁 postgres/
 │   │   └── init.sql                 # Schema inicial
 │   │
-│   └── 📁 minio/                    # Storage (futuro)
+│   └── 📁 minio/
 │       └── .gitkeep
 │
-├── 📁 contracts/                    # Contratos API
+├── 📁 contracts/
 │   └── openapi/
 │       └── fintech-api.yaml
 │
-├── 📁 packages/                     # Paquetes compartidos (futuro)
+├── 📁 packages/
 │
 ├── 📁 .github/
 │   └── 📁 workflows/
-│       └── ci.yml                   # Pipeline CI/CD
+│       └── ci.yml
 │
-├── 📄 docker-compose.yml            # Orquestación de contenedores
-├── 📄 turbo.json                    # Configuración Turborepo
-├── 📄 .env                          # Variables de entorno (NO committing)
-├── 📄 .env.example                   # Template de variables
-├── 📄 .gitignore                     # Archivos ignorados por Git
-├── 📄 README.md                      # Este archivo
-└── 📄 ruff.toml                      # Configuración linter Python
+├── 📄 docker-compose.yml
+├── 📄 turbo.json
+├── 📄 .env
+├── 📄 .env.example
+├── 📄 .gitignore
+├── 📄 .dockerignore
+├── 📄 README.md
+└── 📄 ruff.toml
 ```
 
 ---
@@ -181,6 +192,7 @@ fintech-platform/
 | **React** | 19.0+ | Librería UI |
 | **TypeScript** | 5.0+ | Tipado estático |
 | **Tailwind CSS** | 3.4+ | Framework CSS |
+| **Recharts** | 3.8+ | Gráficos y charts |
 | **pnpm** | 8+ | Gestor de paquetes rápido |
 | **Turborepo** | Latest | Monorepo build system |
 
@@ -195,15 +207,6 @@ fintech-platform/
 | **nginx** | API Gateway, Load Balancer |
 | **GitHub Actions** | CI/CD Pipeline |
 
-### Testing
-
-| Tecnología | Propósito |
-|------------|-----------|
-| **pytest** | Framework de tests Python |
-| **pytest-asyncio** | Tests asíncronos |
-| **httpx** | Cliente HTTP para tests |
-| **Playwright** | E2E testing (futuro) |
-
 ---
 
 ## Requisitos Previos
@@ -213,6 +216,7 @@ fintech-platform/
 - **Git** 2.40+
 - **Python** 3.12+ (para desarrollo local)
 - **Node.js** 22+ (para desarrollo local)
+- **Cuenta de Stripe** (https://dashboard.stripe.com)
 
 ---
 
@@ -235,7 +239,13 @@ cp .env.example .env
 nano .env
 ```
 
-### 3. Iniciar con Docker
+### 3. Configurar Stripe
+
+1. Ir a https://dashboard.stripe.com/test/apikeys
+2. Copiar las claves `STRIPE_SECRET_KEY` y `STRIPE_PUBLISHABLE_KEY`
+3. Actualizar el archivo `.env`
+
+### 4. Iniciar con Docker
 
 ```bash
 # Construir e iniciar todos los servicios
@@ -245,7 +255,11 @@ docker compose up --build
 docker compose up -d --build
 ```
 
-### 4. Verificar que funciona
+### 5. Configurar los Price IDs de Stripe
+
+**Ver instrucciones completas en [Proceso Completo de Stripe](#proceso-completo-de-stripe)**
+
+### 6. Verificar que funciona
 
 ```bash
 # Health check del API Gateway
@@ -278,15 +292,18 @@ docker compose logs -f
 docker compose logs -f auth_service
 docker compose logs -f subscription_service
 docker compose logs -f nginx
+docker compose logs -f frontend
 
 # Detener servicios
 docker compose down
 
-# Detener y eliminar volúmenes
+# Detener y eliminar volúmenes (⚠️ PIERDE DATOS)
 docker compose down -v
 
 # Reconstruir un servicio específico
 docker compose up --build auth_service
+docker compose up --build subscription_service
+docker compose up --build frontend
 
 # Ver estado de servicios
 docker compose ps
@@ -297,7 +314,7 @@ docker compose ps
 ```bash
 # ─── Auth Service ───
 cd apps/auth-service
-uv sync                          # Instalar dependencias
+uv sync
 uv run uvicorn app.main:app --reload --port 5000
 
 # ─── Subscription Service ───
@@ -307,11 +324,11 @@ uv run uvicorn app.main:app --reload --port 5001
 
 # ─── Frontend ───
 cd frontend/web-app
-pnpm install                     # Instalar dependencias
-pnpm dev                        # Desarrollo
-pnpm build                      # Producción
-pnpm lint                       # Linting
-pnpm exec tsc --noEmit          # Type check
+pnpm install
+pnpm dev
+pnpm build
+pnpm lint
+pnpm exec tsc --noEmit
 ```
 
 ### Testing
@@ -319,30 +336,31 @@ pnpm exec tsc --noEmit          # Type check
 ```bash
 # ─── Backend Tests ───
 cd apps/auth-service
-uv run pytest tests/ -v                    # Todos los tests
-uv run pytest tests/ -v -m unit           # Solo unitarios
-uv run pytest tests/ -v -m integration     # Solo integración
+uv run pytest tests/ -v
 
 cd apps/subscription-service
 uv run pytest tests/ -v
 
 # ─── Frontend ───
 cd frontend/web-app
-pnpm test                           # Tests
-pnpm test:coverage                  # Con coverage
+pnpm test
+pnpm test:coverage
 ```
 
 ### Base de Datos
 
 ```bash
-# Conectar a PostgreSQL
+# Conectar a PostgreSQL (Docker)
 docker exec -it fintech_postgres psql -U core -d core_db
 
 # Ver tablas
 \dt
 
-# Ver estructura de tabla
-\d auth.users
+# Ver datos de planes
+SELECT id, name, price, stripe_price_id FROM plans;
+
+# Ver usuarios
+SELECT id, email, created_at FROM auth.users;
 ```
 
 ### MinIO (Storage)
@@ -360,9 +378,7 @@ open http://localhost:9001
 
 ## Configuración
 
-### Variables de Entorno
-
-Crea un archivo `.env` basado en `.env.example`:
+### Variables de Entorno (.env)
 
 ```bash
 # ════════════════════════════════════════════════════════════════
@@ -373,7 +389,7 @@ POSTGRES_PASSWORD=your_secure_password
 POSTGRES_DB=core_db
 
 # ════════════════════════════════════════════════════════════════
-# DATABASE URL (usada por los servicios)
+# DATABASE URL
 # ════════════════════════════════════════════════════════════════
 DATABASE_URL=postgresql+asyncpg://core:your_secure_password@postgres:5432/core_db
 
@@ -393,74 +409,154 @@ S3_SECRET_KEY=your_secure_password
 AUTH_SECRET_KEY=generate_a_very_long_random_string
 
 # ════════════════════════════════════════════════════════════════
-# STRIPE (Test Mode - obtener de https://dashboard.stripe.com/test/apikeys)
+# STRIPE (Test Mode)
 # ════════════════════════════════════════════════════════════════
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_PUBLISHABLE_KEY=pk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...
-STRIPE_PRICE_BASIC=price_...
-STRIPE_PRICE_PRO=price_...
-STRIPE_PRICE_ENTERPRISE=price_...
 
 # ════════════════════════════════════════════════════════════════
 # FRONTEND
 # ════════════════════════════════════════════════════════════════
 FRONTEND_URL=http://localhost:3000
+NEXT_PUBLIC_API_URL=http://localhost:8080
 ```
 
-### Stripe Test Mode
+---
 
-Para probar pagos sin gastar dinero real:
+## Proceso Completo de Stripe
 
-**Tarjetas de prueba:**
-- `4242 4242 4242 4242` - Pago exitoso
-- `4000 0000 0000 0002` - Pago declinado
-- `4000 0025 0000 3155` - Requiere autenticación 3D Secure
+### Paso 1: Configurar cuenta de Stripe
 
-**Detalles:**
-- Fecha de expiración: Cualquier fecha futura
-- CVC: 123
-- Código postal: Cualquier código válido
+1. Ir a https://dashboard.stripe.com/test/apikeys
+2. Copiar las claves de Test Mode:
+   - `STRIPE_SECRET_KEY` (sk_test_...)
+   - `STRIPE_PUBLISHABLE_KEY` (pk_test_...)
+3. Actualizar el archivo `.env`
 
-### Crear Productos y Precios en Stripe
+### Paso 2: Crear productos y precios
 
-Para que los pagos funcionen, necesitas crear productos y precios reales en tu cuenta de Stripe:
+1. Ir a https://dashboard.stripe.com/test/products
+2. Asegurarse de estar en **Test Mode** (toggle esquina superior derecha)
+3. Click en **"+ Add product"**
+4. Crear **3 productos**:
 
-1. **Acceder a Stripe Dashboard:**
-   - Ve a https://dashboard.stripe.com/test/products
-   - Asegúrate de estar en "Test Mode" (toggle en la esquina superior)
+| # | Nombre | Precio | Intervalo |
+|---|--------|--------|-----------|
+| 1 | Basic Plan | $9.99 USD | Monthly |
+| 2 | Pro Plan | $29.99 USD | Monthly |
+| 3 | Enterprise Plan | $99.99 USD | Monthly |
 
-2. **Crear 3 productos:**
-   - **Basic**: Plan básico ($9.99/mes)
-   - **Pro**: Plan profesional ($19.99/mes)
-   - **Enterprise**: Plan empresarial ($49.99/mes)
+5. Por cada producto, copiar el **Price ID** (empieza con `price_`)
 
-3. **Por cada producto:**
-   - En la sección "Pricing", selecciona "Standard pricing"
-   - Define el precio (ej: $9.99 USD, Recurring, Monthly)
-   - Copia el "Price ID" (comienza con `price_...`)
+### Paso 3: Actualizar la base de datos con Price IDs
 
-4. **Actualizar la base de datos:**
+**Opción A: Con DataGrip**
 
+```sql
+-- Ejecutar en DataGrip
+UPDATE plans SET stripe_price_id = 'price_ID_DEL_BASIC' WHERE id = 1;
+UPDATE plans SET stripe_price_id = 'price_ID_DEL_PRO' WHERE id = 2;
+UPDATE plans SET stripe_price_id = 'price_ID_DEL_ENTERPRISE' WHERE id = 3;
+```
+
+**Opción B: Con Docker**
+
+```bash
+docker exec -it fintech_postgres psql -U core -d core_db -c \
+"UPDATE plans SET stripe_price_id = 'price_xxx' WHERE id = 1;"
+```
+
+**Opción C: Con psql directamente**
+
+```bash
+docker exec -it fintech_postgres psql -U core -d core_db
+```
+
+### Paso 4: Verificar configuración
+
+```sql
+SELECT id, name, price, stripe_price_id FROM plans;
+```
+
+Debería mostrar:
+```
+ id |       name       | price  |              stripe_price_id
+----+------------------+--------+----------------------------------------
+  1 | Basic           |  9.99  | price_1TMKyDBm0MtoBY37dVIsDJ4Q
+  2 | Pro             | 29.99  | price_1TMKyHBm0MtoBY37CqZy5MVp
+  3 | Enterprise      | 99.99  | price_1TMKyNBm0MtoBY37VxJN1ONY
+```
+
+### Paso 5 (Opcional): Configurar Webhooks
+
+Para recibir eventos de Stripe cuando un pago se complete:
+
+1. Ir a https://dashboard.stripe.com/test/webhooks
+2. Click en **"Add endpoint"**
+3. Configurar:
+   - **URL**: `http://localhost:8080/api/subscriptions/webhook`
+   - **Events**: `checkout.session.completed`, `customer.subscription.deleted`
+4. Copiar el **Signing secret** (`whsec_...`)
+5. Actualizar `STRIPE_WEBHOOK_SECRET` en `.env`
+6. Reconstruir el servicio:
    ```bash
-   # Conectar a PostgreSQL
-   docker exec -it fintech_postgres psql -U core -d core_db
-
-   # Actualizar los stripe_price_id de cada plan
-   UPDATE plans SET stripe_price_id = 'price_xxx' WHERE id = 1;
-   UPDATE plans SET stripe_price_id = 'price_yyy' WHERE id = 2;
-   UPDATE plans SET stripe_price_id = 'price_zzz' WHERE id = 3;
+   docker compose up --build subscription_service
    ```
 
-5. **Configurar Webhooks (opcional para desarrollo):**
+### Tarjetas de prueba
 
-   Para recibir eventos de Stripe (confirmación de pago):
-   - Ve a https://dashboard.stripe.com/test/webhooks
-   - Click "Add endpoint"
-   - URL: `http://localhost:8080/api/subscriptions/webhook`
-   - Selecciona eventos: `checkout.session.completed`, `customer.subscription.deleted`
-   - Copia el "Signing secret" (comienza con `whsec_...`)
-   - Actualiza `STRIPE_WEBHOOK_SECRET` en `.env`
+| Tarjeta | Uso |
+|---------|-----|
+| `4242 4242 4242 4242` | Pago exitoso |
+| `4000 0000 0000 0002` | Pago declinado |
+| `4000 0025 0000 3155` | Requiere 3D Secure |
+
+- **Fecha expiración**: Cualquier fecha futura
+- **CVC**: `123`
+- **Código postal**: Cualquier código válido
+
+---
+
+## Flujo de la Aplicación
+
+### Flujo de Autenticación
+
+```
+┌──────────┐      ┌──────────┐      ┌──────────┐
+│ Register │ ──▶ │  Login   │ ──▶ │Dashboard │
+└──────────┘      └──────────┘      └──────────┘
+     │                  │                 │
+     ▼                  ▼                 ▼
+ /api/auth/register  /api/auth/login  /api/auth/me
+```
+
+### Flujo de Suscripción
+
+```
+┌────────────┐    ┌────────────┐    ┌────────────┐    ┌────────────┐
+│ Subscription│───▶│  Checkout  │───▶│   Stripe   │───▶│   Success  │
+│   Page     │    │  Session   │    │   Form     │    │   Page     │
+└────────────┘    └────────────┘    └────────────┘    └────────────┘
+     │                  │                 │
+     ▼                  ▼                 ▼
+ /api/subscriptions  POST /subscribe   /subscription/success
+```
+
+### Flujo del Dashboard (Yahoo Finance)
+
+```
+┌──────────┐    ┌────────────────┐    ┌──────────┐
+│Dashboard │───▶│ Subscription   │───▶│ Frontend │
+│          │    │ Service Proxy  │    │   Chart  │
+└──────────┘    └────────────────┘    └──────────┘
+                      │
+                      ▼
+              ┌─────────────────┐
+              │ Yahoo Finance   │
+              │   API           │
+              └─────────────────┘
+```
 
 ---
 
@@ -492,6 +588,26 @@ Base URL: `http://localhost:8080/api/subscriptions`
 | POST | `/cancel/{id}` | Cancelar suscripción | JWT |
 | POST | `/webhook` | Webhook de Stripe | No |
 | GET | `/health` | Health check | No |
+
+### Market Data (Yahoo Finance Proxy)
+
+Base URL: `http://localhost:8080/api/market`
+
+| Method | Endpoint | Descripción | Auth |
+|--------|----------|-------------|------|
+| GET | `/chart/{symbol}` | Datos de acciones | No |
+
+**Parámetros:**
+- `symbol`: Símbolo de la acción (ej: SPY, AAPL, GOOGL)
+- `interval`: Intervalo de tiempo (1m, 5m, 15m, 1h, 1d)
+- `range`: Rango de datos (1d, 5d, 1mo, 3mo, 6mo, 1y)
+
+**Ejemplo:**
+```bash
+curl "http://localhost:8080/api/market/chart/SPY?interval=1d&range=30d"
+```
+
+**Símbolos disponibles:** SPY, AAPL, GOOGL, MSFT, AMZN, TSLA, META, NVDA
 
 ### API Gateway
 
@@ -558,8 +674,8 @@ apps/
 ├── auth-service/
 │   └── tests/
 │       ├── __init__.py
-│       ├── conftest.py           # Fixtures
-│       └── test_auth.py          # Tests de auth
+│       ├── conftest.py
+│       └── test_auth.py
 │
 └── subscription-service/
     └── tests/
@@ -571,15 +687,15 @@ apps/
 ### Ejecutar Tests
 
 ```bash
-# Todos los tests del auth-service
+# Auth Service
 cd apps/auth-service
 uv run pytest tests/ -v --cov=app --cov-report=html
 
-# Tests con coverage
+# Subscription Service
 cd apps/subscription-service
 uv run pytest tests/ -v --cov=app
 
-# Tests de frontend
+# Frontend
 cd frontend/web-app
 pnpm test
 pnpm test:coverage
@@ -612,35 +728,16 @@ Configurar en GitHub Secrets:
 
 ---
 
-## Documentación
-
-### Contratos API
-
-Los contratos OpenAPI están en:
-```
-contracts/openapi/
-└── fintech-api.yaml
-```
-
-### Diagrams
-
-Los diagramas de arquitectura están basados en:
-- `/mnt/c/Users/Chris/Documents/image_full_hd/arquitectura_finance_plus.png`
-- `/mnt/c/Users/Chris/Documents/image_full_hd/fintech_mapa_maestro.png`
-- `/mnt/c/Users/Chris/Documents/image_full_hd/finance_db_storage.png`
-
----
-
 ## Troubleshooting
 
 ### PostgreSQL no inicia
 
 ```bash
-# Ver logs de PostgreSQL
+# Ver logs
 docker compose logs postgres
 
-# Verificar que el puerto no esté en uso
-lsof -i :5434
+# Verificar puertos
+lsof -i :5432
 ```
 
 ### Auth Service no conecta a DB
@@ -663,12 +760,44 @@ docker compose ps nginx
 docker compose logs nginx
 ```
 
+### Error "No such price" en Stripe
+
+1. Verificar que los Price IDs en la base de datos son correctos
+2. Ejecutar:
+   ```sql
+   SELECT id, name, stripe_price_id FROM plans;
+   ```
+3. Comparar con los Price IDs en Stripe Dashboard
+
+### Yahoo Finance 429 (Rate Limit)
+
+Es normal. Yahoo Finance limita las solicitudes. Esperar unos minutos e intentar de nuevo.
+
 ### Reiniciar todo
 
 ```bash
 docker compose down -v
 docker compose up --build -d
 ```
+
+---
+
+## Documentación
+
+### Contratos API
+
+Los contratos OpenAPI están en:
+```
+contracts/openapi/
+└── fintech-api.yaml
+```
+
+### Diagrams
+
+Los diagramas de arquitectura están basados en:
+- `/mnt/c/Users/Chris/Documents/image_full_hd/arquitectura_finance_plus.png`
+- `/mnt/c/Users/Chris/Documents/image_full_hd/fintech_mapa_maestro.png`
+- `/mnt/c/Users/Chris/Documents/image_full_hd/finance_db_storage.png`
 
 ---
 
