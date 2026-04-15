@@ -1,32 +1,64 @@
+# ════════════════════════════════════════════════════════════════
+# frontend/web-app/.gitignore
+# ════════════════════════════════════════════════════════════════
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js
+.next/
+out/
+.vercel/
+.turbo/
+
+# Build
+dist/
+dist-ssr/
+build/
+
+# TypeScript
+*.tsbuildinfo
+
+# Environment files (secrets)
+.env
+.env.local
+.env.development
+.env.production
+.env.*.local
+!.env.example
+
 # Logs
-logs
+logs/
 *.log
 npm-debug.log*
+pnpm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# Testing
+coverage/
+.nyc_output/
+playwright-report/
+playwright/.cache/
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-workspace
+*.sublime-project
+
+# OS
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+Thumbs.db
+ehthumbs.db
+Desktop.ini
 
-# VSCODE
-.vscode/ 
-
-# Env files (secretos)
-.env
-.env.*
-!.env.example
+# Misc
+*.local
+*.tmp
+*.temp
+*.bak

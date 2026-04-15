@@ -1,117 +1,182 @@
-# =========================
-# OS / System files
-# =========================
+# ════════════════════════════════════════════════════════════════
+# fintech-platform - Git Ignore
+# Archivos y directorios que NO se commitean al repositorio
+# ════════════════════════════════════════════════════════════════
+
+# ════════════════════════════════════════════════════════════════
+# Sistema Operativo
+# ════════════════════════════════════════════════════════════════
 .DS_Store
 Thumbs.db
+ehthumbs.db
+Desktop.ini
 
-# =========================
-# Editor / IDE
-# =========================
+# ════════════════════════════════════════════════════════════════
+# IDE / Editores
+# ════════════════════════════════════════════════════════════════
 .vscode/
 .idea/
 *.swp
 *.swo
+*~
+.kite/
+*.sublime-workspace
+*.sublime-project
 
-# =========================
-# Environment variables
-# =========================
+# ════════════════════════════════════════════════════════════════
+# VARIABLES DE ENTORNO (CRÍTICO - NUNCA COMMITEAR)
+# ════════════════════════════════════════════════════════════════
 .env
-.env.*
+.env.local
+.env.development
+.env.production
+.env.*.local
 !.env.example
 
-# =========================
-# Secrets / Keys (CRITICAL)
-# =========================
-secrets/
+# ════════════════════════════════════════════════════════════════
+# SECRETOS Y LLAVES (CRÍTICO)
+# ════════════════════════════════════════════════════════════════
 *.key
 *.pem
 *.crt
+*.p12
+*.pfx
+secrets/
+credentials/
+*.credentials
 
-# =========================
-# Python (FastAPI + uv)
-# =========================
+# ════════════════════════════════════════════════════════════════
+# Python - FastAPI + uv
+# ════════════════════════════════════════════════════════════════
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 *.pyo
 *.pyd
-*.pytest_cache/
-.mypy_cache/
-.ruff_cache/
+.Python
 
 # Virtual environments
 .venv/
 venv/
 env/
+ENV/
+.env/
 
-# Python build artifacts
+# Python tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.cover
+
+# Build artifacts
 build/
 dist/
 *.egg-info/
+*.whl
+pip-log.txt
+pip-delete-this-directory.txt
 
-# =========================
-# Node / Monorepo (pnpm + turbo)
-# =========================
+# Alembic migrations
+apps/*/alembic/
+
+# ════════════════════════════════════════════════════════════════
+# Node.js - pnpm + npm/yarn
+# ════════════════════════════════════════════════════════════════
 node_modules/
 .pnpm-store/
+.npm
+.yarn-integrity
+.yarn/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
 
-# Turbo cache
+# Turborepo
 .turbo/
 
-# TypeScript incremental builds
+# TypeScript
 *.tsbuildinfo
+*.js.map
+*.d.ts.map
 
-# =========================
-# Frontend (Next.js)
-# =========================
-frontend/.next/
-frontend/out/
-frontend/.vercel/
+# Next.js
+frontend/web-app/.next/
+frontend/web-app/out/
+frontend/web-app/.vercel/
 
-# =========================
-# Vite cache
-# =========================
+# Vite
 .vite/
+*.local
 
-# =========================
-# Logs (global + microservices)
-# =========================
+# ════════════════════════════════════════════════════════════════
+# Logs
+# ════════════════════════════════════════════════════════════════
 *.log
 logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
 **/logs/
+**/*.log
 
-# =========================
-# Data / Volumes (microservices)
-# =========================
-apps/**/data/
-**/data/
-
-# =========================
+# ════════════════════════════════════════════════════════════════
 # Docker
-# =========================
+# ════════════════════════════════════════════════════════════════
 docker-compose.override.yml
 *.pid
 *.seed
+.dockerignore
 
-# =========================
-# Testing / coverage
-# =========================
+# Docker volumes (datos persistentes)
+*.vol
+volumes/
+
+# ════════════════════════════════════════════════════════════════
+# Testing / Coverage
+# ════════════════════════════════════════════════════════════════
 coverage/
-.coverage
-htmlcov/
+.nyc_output/
+.playwright-test/
+playwright-report/
 
-# =========================
-# Infra / DevOps
-# =========================
+# ════════════════════════════════════════════════════════════════
+# Infraestructura / DevOps
+# ════════════════════════════════════════════════════════════════
 infra/nginx/*.log
+*.log
+deploy.sh
 
-# =========================
-# Package manager logs
-# =========================
-npm-debug.log*
-yarn-debug.log*
-pnpm-debug.log*
+# Terraform (futuro)
+*.tfstate
+*.tfstate.*
+.terraform/
 
-# =========================
-# Misc
-# =========================
+# ════════════════════════════════════════════════════════════════
+# Datos y Archivos Temporales
+# ════════════════════════════════════════════════════════════════
 *.tmp
+*.temp
+*.bak
+*.backup
+*.swp
+.DS_Store
+apps/**/data/
+**/data/
+tmp/
+temp/
+
+# ════════════════════════════════════════════════════════════════
+# Misc
+# ════════════════════════════════════════════════════════════════
+*.md~
+*.orig
+*.rej
+*.bak
+*.old
+*.sass-cache
+.cache/
+.parcel-cache/

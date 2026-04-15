@@ -1,9 +1,64 @@
-node_modules
-dist
-.git
-.gitignore
-Dockerfile
-npm-debug.log*
+# ════════════════════════════════════════════════════════════════
+# frontend/web-app/.dockerignore
+# Archivos excluidos del contexto de build de Docker
+# ════════════════════════════════════════════════════════════════
 
-# Misc
-README.md
+# Git
+.git/
+.gitignore
+
+# Environment files (secrets)
+.env
+.env.*
+!.env.example
+
+# Node dependencies (se instalan durante build)
+node_modules/
+.pnpm-store/
+
+# Next.js build (se genera durante build)
+.next/
+out/
+
+# Turborepo
+.turbo/
+*.tsbuildinfo
+
+# Vite
+.vite/
+*.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Coverage
+coverage/
+.nyc_output/
+
+# Tests
+tests/
+__tests__/
+*.test.ts
+*.test.tsx
+*.spec.ts
+*.spec.tsx
+
+# Documentation
+*.md
+README*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Playwright (si se usa)
+playwright-report/
+playwright/.cache/

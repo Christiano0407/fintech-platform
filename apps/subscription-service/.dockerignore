@@ -1,24 +1,72 @@
-# - apps/auth-service/.dockerignore
-# = Sin este archivo, COPY . copia __pycache__, .venv, tests — imagen más pesada
+# ════════════════════════════════════════════════════════════════
+# subscription-service/.dockerignore
+# Archivos excluidos del contexto de build de Docker
+# ════════════════════════════════════════════════════════════════
 
+# Git
+.git/
+.gitignore
+
+# Environment files (secrets)
+.env
+.env.*
+!.env.example
+
+# Python cache
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 *.pyo
 *.pyd
 .Python
+
+# Virtual environments
 .venv/
-.env
-.env.*
-*.env
-.git/
-.gitignore
+venv/
+env/
+
+# Python tooling
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 dist/
 build/
 *.egg-info/
+
+# Tests (no necesarios en producción)
 tests/
+test_*.py
+*_test.py
+conftest.py
+
+# Documentation
 *.md
-*.txt
-# NO ignorar: pyproject.toml, uv.lock, app/
+README*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Logs
+*.log
+logs/
+
+# Lock files (ya se usan en el build)
+# uv.lock  <-- NO ignorar, necesario para --frozen
+# pyproject.toml  <-- NO ignorar, necesario
+
+# Alembic (futuro)
+alembic/
+
+# Secrets
+secrets/
+*.key
+*.pem
+*.crt
