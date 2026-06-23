@@ -10,7 +10,7 @@ dependencies = [
     "python-jose[cryptography]>=3.3.0",
     "passlib[bcrypt]>=1.7.4",
     "redis>=5.2.0",
-    "pydantic-settings>=2.7.0",
+    "pydantic-settings>=2.14.2",
     "resend>=2.0.0",
     "httpx>=0.28.0",
 ]
